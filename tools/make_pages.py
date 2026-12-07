@@ -22,6 +22,7 @@ SERIES = [
      [("みんなで分類（先生の画面）", "../apps/vote/screen.html?set=koza4")]),
     ("k5", "第5弾", "音を見よう、音で動かそう", "声を波で見て、声で動かし、AIと奏でる",
      [("サウンドラボ", "../apps/sound/", "声の波・サンプリング・声でジャンプ・ハンドシンセ", "pur"),
+      ("音AIメーカー", "../apps/voiceai/", "声や音を聞き分けるAIを作る・声のリモコン", "sky"),
       ("Blob Opera（Google Arts & Culture）", "https://artsandculture.google.com/experiment/blob-opera/AAHWrq360NcGbw", "AIが和音をつけて歌う", "ghost"),
       ("Song Maker（Chrome Music Lab）", "https://musiclab.chromeexperiments.com/Song-Maker/", "くり返しで曲を作る", "ghost")], []),
 ]

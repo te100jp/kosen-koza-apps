@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>音AIメーカー</title>
+<link rel="stylesheet" href="../../common/style.css">
+<style>
+  .spec { width: 100%; height: 120px; background: #1D1630; border-radius: 12px; display: block; image-rendering: pixelated; }
+  .level { height: 10px; background: var(--pur-t); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .level i { display: block; height: 100%; width: 0; background: var(--mint); }
+  .cls { border: 2px solid var(--rule); border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+  .cls .row input { flex: 1 1 0; min-width: 0; width: auto; font-weight: 700; }
+  .thumbs { display: flex; gap: 4px; margin: 8px 0; min-height: 44px; overflow: hidden; }
+  .thumbs canvas { width: 44px; height: 44px; border-radius: 6px; flex: none; image-rendering: pixelated; }
+  .cap { user-select: none; -webkit-user-select: none; touch-action: none; }
+  .cap.on { background: var(--coral) !important; }
+  .pred .bar { margin-bottom: 8px; height: 40px; } .pred .bar > b, .pred .bar > span { top: 8px; font-size: 17px; }
+  .chart { width: 100%; height: 160px; background: #fff; border: 1px solid var(--rule); border-radius: 10px; }
+  .now { font-size: 22px; font-weight: 800; text-align: center; padding: 12px; border-radius: 12px; background: var(--pur-t); }
+  .game { width: 100%; background: #F3F8FD; border: 1px solid var(--rule); border-radius: 12px; display: block; }
+  .rules .r { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .rules .r b { flex: 1; font-size: 15px; }
+  .rules select { width: auto; flex: none; min-width: 8.5em; font-size: 15px; padding: 6px 8px; }
+  .gscore { font-size: 20px; font-weight: 800; text-align: center; }
+</style>
+</head>
+<body>
+<header class="app"><h1>音AIメーカー</h1><span class="tag" id="mode">準備中</span></header>
+<nav class="tabs">
+  <button data-tab="make" class="on">① 集める・学ぶ</button>
+  <button data-tab="test">② ためす</button>
+  <button data-tab="remote">③ 声のリモコン</button>
+</nav>
+<main>
+  <div class="card" id="startbox">
+    <h2>声や音を聞き分けるAIを作ろう</h2>
+    <p class="muted">声や音は、このスマホの中だけで使います。録音して保存したり、どこかに送ったりはしません。</p>
+    <button class="big" id="start">はじめる（マイクを使う）</button>
+    <p id="err" class="warn hidden"></p>
+  </div>
+  <div class="card hidden" id="specbox">
+    <canvas id="spec" class="spec" width="160" height="32"></canvas>
+    <div class="level"><i id="lv"></i></div>
+    <p class="muted">AIが聞いている音（スペクトログラム）：右はしが「今」。上ほど高い音、明るいほど大きな音です。</p>
+  </div>
+
+  <section id="make">
+    <div class="card">
+      <h2>手順①　クラス（聞き分けるグループ）に名前をつける</h2>
+      <div id="classes"></div>
+      <div class="row">
+        <button class="ghost" id="add">＋ クラスを追加</button>
+        <button class="ghost" id="preset">リモコン用にする</button>
+      </div>
+      <p class="muted">手順②　録音ボタンを<b>長押し</b>している間、その音を出し続けよう（「あーー」とのばす、手を何回もたたく など）。1つのクラスに20〜30こ集めよう。声の大きさや、スマホとの距離を変えると、かしこいAIになります。</p>
+      <p class="note">「まわりの音」のクラスには、何もしないときの音を集めよう。これがないと、AIは静かなときも、どれかの音だと答えてしまいます。</p>
+    </div>
+    <div class="card">
+      <h2>手順③　学習させる</h2>
+      <button class="big mint" id="train">学習する</button>
+      <p class="muted" id="tmsg">数秒〜数十秒かかります。その間はページを閉じないでね。</p>
+      <canvas id="chart" class="chart" width="600" height="160"></canvas>
+      <p class="muted">グラフは、学習に使った音を正しく聞き分けられた割合です。</p>
+    </div>
+  </section>
+
+  <section id="test" class="hidden">
+    <div class="card">
+      <h2>手順④　ためしてみる</h2>
+      <div class="pred" id="pred"><p class="muted">先に「学習する」をしてね。</p></div>
+      <p class="muted">自信がこれより低いときは「もう一度聞かせて」と出す：<b id="thv">70</b>%</p>
+      <input type="range" id="th" min="30" max="95" value="70">
+      <p id="advice" class="note">チャレンジ：友だちの声でも聞き分けられるかな？　AIがまちがえる音を探そう。</p>
+    </div>
+  </section>
+
+  <section id="remote" class="hidden">
+    <div class="card">
+      <h2>声のリモコン：声でロボットを動かそう</h2>
+      <p class="muted">「リモコン用にする」で まわりの音・あー・いー・パン の4つのクラスを作り、学習してから遊ぼう。落ちてくる星をつかまえてね。</p>
+      <div class="rules" id="rules"></div>
+      <div class="now" id="now">AIの答え：－</div>
+      <div style="height:10px"></div>
+      <canvas id="game" class="game" width="600" height="320"></canvas>
+      <div style="height:8px"></div>
+      <div class="gscore" id="gscore">星 0こ ／ のこり 45秒</div>
+      <div style="height:8px"></div>
+      <button class="big coral" id="gstart">スタート（45秒）</button>
+      <p class="note" id="ifnote">もし AIの答えが「あー」なら → 左へ動く。これが「もし〜なら」（条件分岐）です。どの音でどう動くかは、上の表で変えられます。</p>
+    </div>
+  </section>
+</main>
+<footer class="app">AIの計算はすべてこのスマホの中で行います。声は保存されず、ページを閉じると消えます。</footer>
+<script src="../../common/vendor/tf.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var COLORS = ["#2E9BD6", "#EE6A5B", "#22A57A", "#E0A32E", "#8A7FB0"];
+  var NB = 32;      // 音の高さを分ける帯の数
+  var STEP = 30;    // 何ミリ秒ごとに音を調べるか
+  var WIN = 27;     // 何回分（約0.8秒）をまとめて「1つの音」にするか
+  var SHOT = 200;   // 長押し中、何ミリ秒ごとに1つ集めるか
+  var ctx = null, an = null, fbuf = null, edges = null, frames = [], level = 0;
+  var classes = [], useTF = !!window.tf, head = null, trained = null, norm = null, featName = "";
+  var ACTIONS = [["stay", "とまる"], ["left", "← ひだり"], ["right", "みぎ →"], ["jump", "ジャンプ"]];
+  var ACT_NAME = { stay: "とまる", left: "左へ動く", right: "右へ動く", jump: "ジャンプする" };
+
+  // ---------------- タブ ----------------
+  Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (b) {
+    b.onclick = function () {
+      var t = b.getAttribute("data-tab");
+      Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (x) { x.classList.toggle("on", x === b); });
+      ["make", "test", "remote"].forEach(function (s) { $(s).classList.toggle("hidden", s !== t); });
+      if (an) $("specbox").classList.toggle("hidden", t === "remote");
+      if (t === "remote") renderRules();
+    };
+  });
+
+  // ---------------- 色（暗い紫 → 赤 → 黄）----------------
+  var LUT = [];
+  for (var i = 0; i < 256; i++) {
+    var v = i / 255;
+    LUT.push([Math.round(29 + (255 - 29) * Math.min(1, v * 1.4)), Math.round(22 + (226 - 22) * Math.pow(v, 1.8)), Math.round(48 + 70 * Math.sin(Math.PI * v))]);
+  }
+  function lut(x) { var k = Math.max(0, Math.min(255, Math.round(x * 255))); return LUT[k]; }
+
+  // ---------------- マイク ----------------
+  $("start").onclick = function () {
+    $("start").disabled = true; $("start").textContent = "準備しています…";
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === "suspended") ctx.resume();
+    } catch (e) { showErr(e); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showErr("このブラウザではマイクが使えません"); return; }
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (s) {
+      var src = ctx.createMediaStreamSource(s);
+      an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0;
+      src.connect(an);
+      fbuf = new Float32Array(an.frequencyBinCount);
+      edges = makeEdges(ctx.sampleRate, an.fftSize);
+      $("startbox").classList.add("hidden"); $("specbox").classList.remove("hidden");
+      setInterval(tick, STEP); drawSpec();
+      return prepareAI();
+    }).catch(showErr);
+  };
+  function showErr(e) {
+    $("start").disabled = false; $("start").textContent = "はじめる（マイクを使う）";
+    $("err").classList.remove("hidden");
+    $("err").textContent = "マイクが使えません。ブラウザの設定でマイクを「許可」にしてから、もう一度押してね。（" + (e && e.name || e) + "）";
+  }
+  function prepareAI() {
+    if (useTF && tf.setBackend) {
+      return tf.setBackend("cpu").then(function () { featName = "ニューラルネットワーク"; $("mode").textContent = "AIの準備OK"; })
+        .catch(function () { useTF = false; featName = "かんたん版"; $("mode").textContent = "かんたん版のAI"; });
+    }
+    useTF = false; featName = "かんたん版"; $("mode").textContent = "かんたん版のAI";
+  }
+
+  // 音の高さを NB 本の帯に分ける（低い音は細かく、高い音はまとめて）
+  function makeEdges(sr, n) {
+    var hz = sr / n, lo = 90, hi = Math.min(8000, sr / 2 - hz), e = [], prev = 0;
+    for (var i = 0; i <= NB; i++) {
+      var b = Math.round(lo * Math.pow(hi / lo, i / NB) / hz);
+      if (b <= prev) b = prev + 1;
+      e.push(b); prev = b;
+    }
+    return e;
+  }
+  // STEP ミリ秒ごとに、帯ごとの音の大きさ（0〜1）を1列ぶん記録する
+  function tick() {
+    an.getFloatFrequencyData(fbuf);
+    var row = new Float32Array(NB), tot = 0;
+    for (var b = 0; b < NB; b++) {
+      var s = 0, c = 0;
+      for (var k = edges[b]; k < edges[b + 1] && k < fbuf.length; k++) { var v = fbuf[k]; if (!isFinite(v)) v = -120; s += v; c++; }
+      var x = ((c ? s / c : -120) + 110) / 90;
+      row[b] = x < 0 ? 0 : x > 1 ? 1 : x; tot += row[b];
+    }
+    frames.push(row); if (frames.length > 200) frames.shift();
+    level = tot / NB;
+  }
+  // スペクトログラム（右はしが今）
+  var simg = null;
+  function drawSpec() {
+    var cv = $("spec"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+    if (!simg) simg = g.createImageData(W, H);
+    var d = simg.data, n = frames.length;
+    for (var x = 0; x < W; x++) {
+      var f = frames[n - W + x];
+      for (var y = 0; y < H; y++) {
+        var c = f ? lut(f[NB - 1 - y]) : LUT[0], p = (y * W + x) * 4;
+        d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255;
+      }
+    }
+    g.putImageData(simg, 0, 0);
+    $("lv").style.width = Math.min(100, Math.max(0, (level - 0.1) * 160)) + "%";
+    requestAnimationFrame(drawSpec);
+  }
+
+  // ---------------- 特ちょう（AIが聞く数字）----------------
+  // 約0.8秒ぶんの音を、帯ごとの「平均・いちばん大きい値・ばらつき」と、全体の大きさの変化にまとめる
+  function feature() {
+    if (frames.length < WIN) return null;
+    var w = frames.slice(-WIN), f = [], lv = [];
+    for (var b = 0; b < NB; b++) {
+      var s = 0, ss = 0, mx = 0;
+      for (var t = 0; t < WIN; t++) { var v = w[t][b]; s += v; ss += v * v; if (v > mx) mx = v; }
+      var m = s / WIN; f.push(m, mx, Math.sqrt(Math.max(0, ss / WIN - m * m)));
+    }
+    for (var t2 = 0; t2 < WIN; t2++) { var a = 0; for (var b2 = 0; b2 < NB; b2++) a += w[t2][b2]; lv.push(a / NB); }
+    var lm = lv.reduce(function (p, q) { return p + q; }, 0) / WIN, lx = Math.max.apply(null, lv), ls = 0, dif = 0;
+    for (var t3 = 0; t3 < WIN; t3++) { ls += (lv[t3] - lm) * (lv[t3] - lm); if (t3) dif += Math.abs(lv[t3] - lv[t3 - 1]); }
+    f.push(lm, lx, Math.sqrt(ls / WIN), dif / (WIN - 1));
+    return f;
+  }
+  function thumb() {
+    var c = document.createElement("canvas"); c.width = WIN; c.height = NB;
+    var g = c.getContext("2d"), im = g.createImageData(WIN, NB), w = frames.slice(-WIN);
+    for (var x = 0; x < WIN; x++) for (var y = 0; y < NB; y++) { var col = lut(w[x][NB - 1 - y]), p = (y * WIN + x) * 4; im.data[p] = col[0]; im.data[p + 1] = col[1]; im.data[p + 2] = col[2]; im.data[p + 3] = 255; }
+    g.putImageData(im, 0, 0); return c;
+  }
+
+  // ---------------- クラス ----------------
+  function defaultAction(name, i) {
+    if (/まわり|しずか|静/.test(name)) return "stay";
+    if (/あー|あ$/.test(name)) return "left";
+    if (/いー|い$/.test(name)) return "right";
+    if (/パン|手/.test(name)) return "jump";
+    return ["stay", "left", "right", "jump", "stay"][i] || "stay";
+  }
+  function addClass(name) {
+    if (classes.length >= 5) return;
+    var nm = name || ("クラス" + (classes.length + 1));
+    classes.push({ name: nm, samples: [], el: null, action: defaultAction(nm, classes.length) });
+    renderClasses(); trained = null;
+  }
+  function renderClasses() {
+    var box = $("classes"); box.innerHTML = "";
+    classes.forEach(function (c, i) {
+      var d = document.createElement("div"); d.className = "cls"; d.style.borderColor = COLORS[i];
+      d.innerHTML = '<div class="row"><input type="text" maxlength="12" size="8" value="' + esc(c.name) + '"><span class="muted"><b class="n">' + c.samples.length + '</b>こ</span></div>' +
+        '<div class="thumbs"></div><div class="row"><button class="cap grow" style="background:' + COLORS[i] + '">長押しで録音</button><button class="ghost clr">消す</button>' + (classes.length > 2 ? '<button class="ghost del">✕</button>' : "") + "</div>";
+      box.appendChild(d); c.el = d;
+      d.querySelector("input").oninput = function () { c.name = this.value || ("クラス" + (i + 1)); };
+      var cap = d.querySelector(".cap"), timer = null, t0 = 0;
+      function down(e) {
+        e.preventDefault();
+        if (!an) { alert("先に「はじめる」を押してね"); return; }
+        cap.classList.add("on"); t0 = Date.now();
+        timer = setInterval(function () { if (Date.now() - t0 >= 300) shot(c); }, SHOT);
+      }
+      function up() { cap.classList.remove("on"); clearInterval(timer); timer = null; }
+      cap.addEventListener("pointerdown", down); cap.addEventListener("pointerup", up); cap.addEventListener("pointerleave", up); cap.addEventListener("pointercancel", up);
+      cap.oncontextmenu = function (e) { e.preventDefault(); };
+      d.querySelector(".clr").onclick = function () { c.samples = []; c.el.querySelector(".thumbs").innerHTML = ""; c.el.querySelector(".n").textContent = 0; trained = null; };
+      var del = d.querySelector(".del"); if (del) del.onclick = function () { classes.splice(i, 1); renderClasses(); trained = null; };
+      c.samples.slice(-8).reverse().forEach(function (s) { d.querySelector(".thumbs").appendChild(s.thumb); });
+    });
+  }
+  function shot(c) {
+    var f = feature(); if (!f) return;
+    var th = thumb();
+    c.samples.push({ f: f, thumb: th });
+    var tb = c.el.querySelector(".thumbs"); tb.insertBefore(th, tb.firstChild); while (tb.children.length > 8) tb.removeChild(tb.lastChild);
+    c.el.querySelector(".n").textContent = c.samples.length; trained = null;
+  }
+  $("add").onclick = function () { addClass(); };
+  $("preset").onclick = function () {
+    if (classes.some(function (c) { return c.samples.length; }) && !confirm("今の音を消して、まわりの音・あー・いー・パン の4つのクラスにします。よいですか？")) return;
+    classes = []; ["まわりの音", "あー", "いー", "パン"].forEach(addClass);
+  };
+  ["まわりの音", "パン"].forEach(addClass);
+
+  // ---------------- 学習 ----------------
+  function drawChart(acc) {
+    var cv = $("chart"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+    g.clearRect(0, 0, W, H); g.strokeStyle = "#D5D0E3"; g.lineWidth = 1;
+    for (var p = 0; p <= 100; p += 25) { var y = H - 10 - (H - 20) * p / 100; g.beginPath(); g.moveTo(30, y); g.lineTo(W - 8, y); g.stroke(); g.fillStyle = "#6B6480"; g.font = "12px sans-serif"; g.fillText(p + "%", 0, y + 4); }
+    if (!acc.length) return;
+    g.strokeStyle = "#22A57A"; g.lineWidth = 3; g.beginPath();
+    acc.forEach(function (a, i) { var x = 30 + (W - 40) * (acc.length === 1 ? 0 : i / (acc.length - 1)), y = H - 10 - (H - 20) * a; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+    g.stroke();
+  }
+  drawChart([]);
+  // 特ちょうごとに平均0・ばらつき1にそろえる（大きさのちがう数字を同じ重さで比べるため）
+  function zn(f) { return f.map(function (x, j) { return (x - norm.mu[j]) / norm.sd[j]; }); }
+  $("train").onclick = function () {
+    var ok = classes.filter(function (c) { return c.samples.length >= 3; });
+    if (ok.length < 2) { $("tmsg").textContent = "2つ以上のクラスに、3こ以上ずつ音を集めてね。"; return; }
+    if (ok.length < classes.length) { $("tmsg").textContent = "音が3こ未満のクラスがあります。音を集めてから学習しよう。"; return; }
+    $("train").disabled = true; $("tmsg").textContent = "学習中…";
+    var names = classes.map(function (c) { return c.name; }), X = [], Y = [];
+    classes.forEach(function (c, ci) { c.samples.forEach(function (s) { X.push(s.f); Y.push(ci); }); });
+    var D = X[0].length, mu = [], sd = [];
+    for (var j = 0; j < D; j++) {
+      var m = 0, v = 0; X.forEach(function (r) { m += r[j]; }); m /= X.length;
+      X.forEach(function (r) { v += (r[j] - m) * (r[j] - m); });
+      mu.push(m); sd.push(Math.sqrt(v / X.length) + 0.02);
+    }
+    norm = { mu: mu, sd: sd };
+    var Xn = X.map(zn), acc = [];
+    if (useTF) {
+      if (head) head.dispose();
+      head = tf.sequential();
+      head.add(tf.layers.dense({ inputShape: [D], units: 32, activation: "relu" }));
+      head.add(tf.layers.dropout({ rate: 0.2 }));
+      head.add(tf.layers.dense({ units: names.length, activation: "softmax" }));
+      head.compile({ optimizer: tf.train.adam(0.003), loss: "categoricalCrossentropy", metrics: ["accuracy"] });
+      var xs = tf.tensor2d(Xn), ys = tf.oneHot(tf.tensor1d(Y, "int32"), names.length);
+      head.fit(xs, ys, { epochs: 40, batchSize: 16, shuffle: true, callbacks: { onEpochEnd: function (ep, logs) { acc.push(logs.acc || logs.accuracy || 0); drawChart(acc); $("tmsg").textContent = "学習中… " + (ep + 1) + "/40回"; } } })
+        .then(function () { xs.dispose(); ys.dispose(); done(); })
+        .catch(function () { xs.dispose(); ys.dispose(); useTF = false; featName = "かんたん版"; $("mode").textContent = "かんたん版のAI"; $("train").disabled = false; $("train").onclick(); });
+    } else {
+      // かんたん版：近いものを探す方法（k近傍）で、1こずつ「自分以外の音」でためして割合を出す
+      var i = 0;
+      (function step() {
+        var right = 0;
+        for (var k = 0; k <= i && k < Xn.length; k++) if (knn(Xn, Y, Xn[k], k, names.length).best === Y[k]) right++;
+        acc.push(right / Math.min(i + 1, Xn.length)); drawChart(acc);
+        i = Math.min(Xn.length - 1, i + Math.max(1, Math.floor(Xn.length / 25)));
+        if (acc.length < 26) setTimeout(step, 60); else done();
+      })();
+    }
+    function done() {
+      trained = { names: names, X: Xn, Y: Y }; hist = [];
+      $("train").disabled = false;
+      $("tmsg").textContent = "学習できました！（" + featName + "）「② ためす」で試そう。";
+    }
+  };
+  function knn(X, Y, v, skip, nc) {
+    var d = [];
+    for (var i = 0; i < X.length; i++) { if (i === skip) continue; var s = 0, a = X[i]; for (var j = 0; j < v.length; j++) { var t = a[j] - v[j]; s += t * t; } d.push([s, Y[i]]); }
+    d.sort(function (p, q) { return p[0] - q[0]; });
+    var K = Math.min(5, d.length), votes = new Array(nc).fill(0);
+    for (var k = 0; k < K; k++) votes[d[k][1]] += 1;
+    var probs = votes.map(function (x) { return x / K; });
+    return { probs: probs, best: probs.indexOf(Math.max.apply(null, probs)) };
+  }
+  function predictRaw() {
+    if (!trained) return null;
+    var f = feature(); if (!f) return null;
+    var v = zn(f);
+    if (useTF && head) {
+      return tf.tidy(function () {
+        var arr = Array.from(head.predict(tf.tensor2d([v])).dataSync());
+        return { probs: arr, best: arr.indexOf(Math.max.apply(null, arr)) };
+      });
+    }
+    return knn(trained.X, trained.Y, v, -1, trained.names.length);
+  }
+  // 直近3回の答えを平均して、ちらつきをおさえる
+  var hist = [], last = null;
+  function predict() {
+    var r = predictRaw(); if (!r) return null;
+    hist.push(r.probs); if (hist.length > 3) hist.shift();
+    var p = r.probs.map(function (_, j) { var s = 0; hist.forEach(function (h) { s += h[j] || 0; }); return s / hist.length; });
+    return { probs: p, best: p.indexOf(Math.max.apply(null, p)) };
+  }
+
+  // ---------------- ためす ----------------
+  function th() { return +$("th").value / 100; }
+  $("th").oninput = function () { $("thv").textContent = $("th").value; };
+  setInterval(function () {
+    last = predict(); if (!last) return;
+    if (!$("test").classList.contains("hidden")) {
+      $("pred").innerHTML = trained.names.map(function (n, i) {
+        var p = Math.round(last.probs[i] * 100);
+        return '<div class="bar"><i style="width:' + p + "%;background:" + COLORS[i] + '"></i><b>' + esc(n) + "</b><span>" + p + "%</span></div>";
+      }).join("");
+      var top = last.probs[last.best];
+      $("advice").textContent = top < th() ? "AIは迷っています（" + Math.round(top * 100) + "%）。「もう一度聞かせて」" : "AIの答え：" + trained.names[last.best] + "（" + Math.round(top * 100) + "%）";
+    }
+    if (!$("remote").classList.contains("hidden")) updateNow();
+  }, 200);
+
+  // ---------------- 声のリモコン ----------------
+  function renderRules() {
+    var box = $("rules"); box.innerHTML = "";
+    if (!classes.length) return;
+    classes.forEach(function (c, i) {
+      var r = document.createElement("div"); r.className = "r";
+      r.innerHTML = '<b style="color:' + COLORS[i] + '">もし「' + esc(c.name) + '」なら →</b><select>' + ACTIONS.map(function (a) { return '<option value="' + a[0] + '"' + (a[0] === c.action ? " selected" : "") + ">" + a[1] + "</option>"; }).join("") + "</select>";
+      r.querySelector("select").onchange = function () { c.action = this.value; ifNote(); };
+      box.appendChild(r);
+    });
+    ifNote();
+  }
+  function ifNote() {
+    var c = classes.filter(function (x) { return x.action !== "stay"; })[0];
+    if (c) $("ifnote").textContent = "もし AIの答えが「" + c.name + "」なら → " + ACT_NAME[c.action] + "。これが「もし〜なら」（条件分岐）です。どの音でどう動くかは、上の表で変えられます。";
+  }
+  var action = "stay";
+  function updateNow() {
+    if (!trained) { $("now").textContent = "先に「学習する」をしてね"; action = "stay"; return; }
+    if (!last) return;
+    var top = last.probs[last.best], c = classes[last.best];
+    if (top < th() || !c || c.name !== trained.names[last.best]) { action = "stay"; $("now").textContent = "AIの答え：？（もう一度聞かせて）"; return; }
+    action = c.action;
+    $("now").innerHTML = "AIの答え：" + esc(c.name) + "（" + Math.round(top * 100) + '%）<br><span style="font-size:17px">→ ' + ACT_NAME[action] + "</span>";
+  }
+  var G = { x: 300, y: 0, vy: 0, stars: [], score: 0, end: 0, run: false, lastT: 0, nextStar: 0 };
+  var GROUND = 280, GW = 600;
+  function drawGame(t) {
+    var cv = $("game"), g = cv.getContext("2d");
+    var dt = G.lastT ? Math.min(0.05, (t - G.lastT) / 1000) : 0; G.lastT = t;
+    var visible = !$("remote").classList.contains("hidden");
+    if (visible) {
+      if (action === "left") G.x -= 240 * dt;
+      if (action === "right") G.x += 240 * dt;
+      if (action === "jump" && G.y === 0) G.vy = 520;
+      G.x = Math.max(30, Math.min(GW - 30, G.x));
+      if (G.y > 0 || G.vy > 0) { G.y += G.vy * dt; G.vy -= 1300 * dt; if (G.y <= 0) { G.y = 0; G.vy = 0; } }
+      if (G.run) {
+        var left = Math.max(0, Math.ceil((G.end - t) / 1000));
+        if (t >= G.nextStar) { G.stars.push({ x: 30 + Math.random() * (GW - 60), y: -20, v: 90 + Math.random() * 70 }); G.nextStar = t + 900 + Math.random() * 500; }
+        var ry = GROUND - 22 - G.y;
+        G.stars = G.stars.filter(function (s) {
+          s.y += s.v * dt;
+          if (Math.abs(s.x - G.x) < 36 && Math.abs(s.y - ry) < 36) { G.score++; return false; }
+          return s.y < GROUND + 20;
+        });
+        $("gscore").textContent = "星 " + G.score + "こ ／ のこり " + left + "秒";
+        if (t >= G.end) { G.run = false; G.stars = []; $("gstart").disabled = false; $("gscore").textContent = "おしまい！ 星 " + G.score + "こ つかまえた"; }
+      }
+      g.clearRect(0, 0, GW, 320);
+      g.fillStyle = "#DCEFD9"; g.fillRect(0, GROUND, GW, 320 - GROUND);
+      g.strokeStyle = "#7DB874"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, GROUND); g.lineTo(GW, GROUND); g.stroke();
+      g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = "30px sans-serif"; G.stars.forEach(function (s) { g.fillText("⭐", s.x, s.y); });
+      g.font = "46px sans-serif"; g.fillText("🤖", G.x, GROUND - 26 - G.y);
+      if (!G.run) { g.fillStyle = "#6B6480"; g.font = "bold 18px sans-serif"; g.fillText(trained ? "声でロボットを動かしてみよう" : "先に ① で学習してね", GW / 2, 40); }
+    }
+    requestAnimationFrame(drawGame);
+  }
+  requestAnimationFrame(drawGame);
+  $("gstart").onclick = function () {
+    if (!trained) { $("gscore").textContent = "先に ① で学習してね"; return; }
+    var now = performance.now();
+    G.run = true; G.score = 0; G.stars = []; G.end = now + 45000; G.nextStar = now + 500; G.x = GW / 2;
+    $("gstart").disabled = true;
+  };
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+})();
+</script>
+</body>
+</html>
