@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>公開講座 スマホの動作確認</title><link rel="stylesheet" href="../../common/style.css">
+<style>
+/* 公開講座の前に、参加するスマホが使えるかを確かめるだけのページ（講座の中身は入れない） */
+.chk { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--rule); }
+.chk:first-child { border-top: 0; padding-top: 2px; }
+.mark { flex: 0 0 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 18px; color: #fff; background: var(--rule); }
+.mark.y { background: var(--mint); } .mark.n { background: var(--coral); } .mark.w { background: var(--amb); }
+.chk b { display: block; font-size: 16px; } .chk span { font-size: 14px; color: var(--sub); }
+#pad { position: relative; height: 200px; background: var(--sky-t); border-radius: 14px; overflow: hidden; margin: 12px 0 4px; }
+#pad::before, #pad::after { content: ""; position: absolute; background: rgba(46,155,214,.25); }
+#pad::before { left: 50%; top: 0; bottom: 0; width: 2px; } #pad::after { top: 50%; left: 0; right: 0; height: 2px; }
+#dot { position: absolute; width: 46px; height: 46px; border-radius: 50%; background: var(--coral); left: 50%; top: 50%;
+  margin: -23px 0 0 -23px; box-shadow: 0 2px 6px rgba(0,0,0,.25); z-index: 1; }
+#result { font-size: 18px; font-weight: 700; text-align: center; }
+</style></head>
+<body><header class="app"><h1>スマホの動作確認</h1><span class="tag">愛知県立高専 公開講座</span></header><main>
+
+<div class="card">
+  <h2>当日使うスマホで、3つを確かめます</h2>
+  <p class="muted" style="margin:0">講座の内容は当日のお楽しみです。このページは確認だけのもので、何も送信しません。名前などを入れる場面もありません。</p>
+</div>
+
+<div class="card" id="inapp" style="display:none">
+  <div class="warn">LINEなどのアプリの中で開いています。センサーが使えないことがあるので、右上のメニューから「ブラウザで開く」（SafariやChrome）を選んでください。</div>
+</div>
+
+<div class="card">
+  <div class="chk"><div class="mark y">✓</div><div><b>通信：OK</b><span>このページが開けたので、当日の講座のページも開けます。</span></div></div>
+  <div class="chk"><div class="mark" id="m2">−</div><div><b id="t2">QRコードの読み取り</b><span id="s2">チラシのQRコードから開くと、ここも確かめられます。</span></div></div>
+  <div class="chk"><div class="mark" id="m3">3</div><div><b id="t3">傾きセンサー</b><span id="s3">下のボタンを押してから、スマホを傾けてください。</span></div></div>
+  <button class="big sky" id="go">傾きセンサーを試す</button>
+  <div id="pad"><div id="dot"></div></div>
+  <p class="muted" style="margin:0;text-align:center">傾けた向きに、赤い丸が動けばOKです</p>
+</div>
+
+<div class="card"><div id="result" class="note">ボタンを押して、傾きセンサーを確かめてください</div></div>
+
+<div class="card">
+  <h2>うまくいかないとき</h2>
+  <p class="muted" style="margin:0 0 6px">iPhoneで「許可しない」を押したとき：Safariをいったん閉じて（アプリを上にスワイプ）、もう一度このページを開き、「許可」を押してください。</p>
+  <p class="muted" style="margin:0">傾きセンサーが動かなくても、当日は指で動かして参加できます。</p>
+</div>
+
+</main><footer class="app">愛知県立高等専門学校 公開講座<br>このページは確認のためだけのもので、何も送信しません。</footer>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function set(n, cls, mark, title, sub) {
+    var m = $("m" + n); m.className = "mark " + cls; m.textContent = mark;
+    $("t" + n).textContent = title; $("s" + n).textContent = sub;
+  }
+  // LINE・Instagram・Facebook などのアプリ内ブラウザ
+  if (/\bLine\/|Instagram|FBAN|FBAV/i.test(navigator.userAgent)) $("inapp").style.display = "";
+  // チラシのQRには ?qr=1 を付けている
+  if (/[?&]qr=1\b/.test(location.search)) set(2, "y", "✓", "QRコードの読み取り：OK", "カメラでチラシのQRコードが読めました。当日のQRの交換もできます。");
+
+  var base = null, got = false, moved = false, timer = null;
+  function onTilt(e) {
+    if (e.beta == null && e.gamma == null) return;
+    got = true;
+    var b = e.beta || 0, g = e.gamma || 0;
+    if (base === null) base = { b: b, g: g };
+    var dx = Math.max(-1, Math.min(1, (g - base.g) / 30)), dy = Math.max(-1, Math.min(1, (b - base.b) / 30));
+    var pad = $("pad"), dot = $("dot");
+    dot.style.left = (50 + dx * 42) + "%"; dot.style.top = (50 + dy * 38) + "%";
+    if (!moved && (Math.abs(g - base.g) > 6 || Math.abs(b - base.b) > 6)) {
+      moved = true; clearTimeout(timer);
+      set(3, "y", "✓", "傾きセンサー：OK", "傾けると、赤い丸が動きました。");
+      var r = $("result"); r.className = "ok"; r.textContent = "このスマホで、当日の講座に参加できます！";
+    }
+  }
+  function waitMove(denied) {
+    set(3, "w", "…", "傾きセンサー：確認中", "スマホを左右・前後に傾けてみてください。");
+    timer = setTimeout(function () {
+      if (moved || got) return;
+      var r = $("result"); r.className = "warn";
+      if (denied) {
+        set(3, "n", "!", "傾きセンサー：許可されていません", "下の「うまくいかないとき」を見て、もう一度ためしてください。");
+        r.textContent = "「動きと向き」の許可が必要です";
+      } else {
+        set(3, "n", "!", "傾きセンサー：反応がありません", "このブラウザではセンサーが使えないようです。当日は指で動かして参加できます。");
+        r.textContent = "傾きセンサーは使えませんが、指で動かして参加できます";
+      }
+    }, 6000);
+  }
+  function start(denied) { window.addEventListener("deviceorientation", onTilt); waitMove(denied); }
+  $("go").addEventListener("click", function () {
+    var D = window.DeviceOrientationEvent;
+    if (!D) {
+      set(3, "n", "!", "傾きセンサー：使えません", "SafariかChromeで開いてください。当日は指で動かして参加できます。");
+      return;
+    }
+    if (typeof D.requestPermission === "function") {   // iPhone・iPad（許可を聞く）
+      D.requestPermission().then(function (s) { start(s !== "granted"); }).catch(function () { start(true); });
+    } else start(false);
+  });
+})();
+</script>
+</body></html>
