@@ -21,7 +21,7 @@
 
 <div class="card">
   <h2>当日使うスマホで、3つを確かめます</h2>
-  <p class="muted" style="margin:0">講座の内容は当日のお楽しみです。このページは確認だけのもので、何も送信しません。名前などを入れる場面もありません。</p>
+  <p class="muted" style="margin:0">3つともOKになったスマホで参加してください。講座の内容は当日のお楽しみです。このページは確認だけのもので、何も送信しません。名前などを入れる場面もありません。</p>
 </div>
 
 <div class="card" id="inapp" style="display:none">
@@ -42,7 +42,7 @@
 <div class="card">
   <h2>うまくいかないとき</h2>
   <p class="muted" style="margin:0 0 6px">iPhoneで「許可しない」を押したとき：Safariをいったん閉じて（アプリを上にスワイプ）、もう一度このページを開き、「許可」を押してください。</p>
-  <p class="muted" style="margin:0">傾きセンサーが動かなくても、当日は指で動かして参加できます。</p>
+  <p class="muted" style="margin:0">傾きセンサーが使えないスマホでは、参加できません。保護者の方のスマホでもおためしください。</p>
 </div>
 
 </main><footer class="app">愛知県立高等専門学校 公開講座<br>このページは確認のためだけのもので、何も送信しません。</footer>
@@ -79,11 +79,11 @@
       if (moved || got) return;
       var r = $("result"); r.className = "warn";
       if (denied) {
-        set(3, "n", "!", "傾きセンサー：許可されていません", "下の「うまくいかないとき」を見て、もう一度ためしてください。");
-        r.textContent = "「動きと向き」の許可が必要です";
+        set(3, "n", "!", "傾きセンサー：許可されていません", "許可しないと参加できません。下の「うまくいかないとき」を見て、もう一度ためしてください。");
+        r.textContent = "「動きと向き」を許可しないと、参加できません";
       } else {
-        set(3, "n", "!", "傾きセンサー：反応がありません", "このブラウザではセンサーが使えないようです。当日は指で動かして参加できます。");
-        r.textContent = "傾きセンサーは使えませんが、指で動かして参加できます";
+        set(3, "n", "!", "傾きセンサー：反応がありません", "このスマホでは参加できません。SafariかChromeで開き直すか、保護者の方のスマホでおためしください。");
+        r.textContent = "このスマホでは参加できません（傾きセンサーが必要です）";
       }
     }, 6000);
   }
@@ -91,7 +91,8 @@
   $("go").addEventListener("click", function () {
     var D = window.DeviceOrientationEvent;
     if (!D) {
-      set(3, "n", "!", "傾きセンサー：使えません", "SafariかChromeで開いてください。当日は指で動かして参加できます。");
+      set(3, "n", "!", "傾きセンサー：使えません", "このブラウザでは参加できません。SafariかChromeで開いて、もう一度ためしてください。");
+      var r = $("result"); r.className = "warn"; r.textContent = "このままでは参加できません（傾きセンサーが必要です）";
       return;
     }
     if (typeof D.requestPermission === "function") {   // iPhone・iPad（許可を聞く）
