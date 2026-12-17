@@ -82,6 +82,7 @@
         <button class="coral" data-r="win">いじわる（勝つ）</button>
         <button class="mint" data-r="lose">やさしい（負ける）</button>
       </div>
+      <div class="row" style="margin-top:8px"><button class="ghost" id="voice">🔊 掛け声 あり</button><span class="muted" style="font-size:13px">うるさいときは押して「なし」に</span></div>
       <div style="height:10px"></div>
       <div class="count hidden" id="count"></div>
       <div class="hands"><div><div class="muted">あなた</div><div class="h" id="you">？</div></div><div><div class="muted">コンピュータ</div><div class="h" id="cpu">？</div></div></div>
@@ -298,13 +299,40 @@
   Array.prototype.forEach.call(document.querySelectorAll("#rules button"), function (b) {
     b.onclick = function () { rule = b.getAttribute("data-r"); Array.prototype.forEach.call(document.querySelectorAll("#rules button"), function (x) { x.classList.toggle("sel", x === b); }); };
   });
+  // 掛け声（スマホの読み上げ機能。ダウンロードなしで声を出す）
+  var voiceOn = true, jaVoice = null;
+  function pickVoice() {
+    var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    jaVoice = vs.filter(function (v) { return /^ja/i.test(v.lang); })[0] || null;
+  }
+  if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+    pickVoice();
+    if ("onvoiceschanged" in speechSynthesis) speechSynthesis.onvoiceschanged = pickVoice;
+  } else {
+    $("voice").classList.add("hidden"); voiceOn = false;
+  }
+  $("voice").onclick = function () {
+    voiceOn = !voiceOn;
+    this.textContent = voiceOn ? "🔊 掛け声 あり" : "🔈 掛け声 なし";
+    if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel();
+  };
+  function say(t) {
+    if (!voiceOn || !window.speechSynthesis) return;
+    try {
+      var u = new SpeechSynthesisUtterance(t);
+      u.lang = "ja-JP"; if (jaVoice) u.voice = jaVoice;
+      u.rate = 1.4; u.pitch = 1.15;
+      speechSynthesis.speak(u);
+    } catch (e) { /* 声が出せない機種では、文字だけで進める */ }
+  }
   $("pon").onclick = function () {
     if (!trained) { $("result").textContent = "先に、グー・チョキ・パーを学習させてね"; return; }
     if (!["グー", "チョキ", "パー"].every(function (n) { return trained.names.indexOf(n) >= 0; })) { $("result").textContent = "クラスの名前を グー・チョキ・パー にしてね"; return; }
     $("pon").disabled = true; $("count").classList.remove("hidden");
-    var words = ["じゃん", "けん", "ポン！"], i = 0;
+    var words = ["じゃん", "けん", "ポン！"], voice = ["じゃん", "けん", "ぽん！"], i = 0;
     (function tick() {
       $("count").textContent = words[i];
+      say(voice[i]);
       if (++i < words.length) { setTimeout(tick, 600); return; }
       setTimeout(function () {
         var sum = trained.names.map(function () { return 0; });
